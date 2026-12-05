@@ -1,35 +1,65 @@
-name: Platform Security Gate
+name: Production Security Gate
 
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  schedule:
+    - cron: '0 2 * * *'
 
 permissions:
   contents: read
 
 jobs:
-  iac-and-secrets-scan:
+  secrets-and-sast:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Run Gitleaks (Secrets)
+      - name: Gitleaks (Secrets)
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Run Checkov (IaC Compliance)
+      - name: Semgrep (SAST & Custom Guardrails)
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: p/terraform p/secrets
+
+  iac-and-container-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkov (IaC Hardening)
         uses: bridgecrewio/checkov-action@v12
         with:
           directory: .
           framework: terraform
+          output_format: sarif
+          output_file_path: checkov.sarif
+          soft_fail: false
 
-      - name: Run Semgrep (SAST & IaC)
-        uses: semgrep/semgrep-action@v1
+      - name: Upload Checkov SARIF to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
         with:
-          config: p/terraform p/secrets
+          sarif_file: checkov.sarif
+
+      - name: Trivy (Dependencies & Container Misconfigs)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          severity: 'HIGH,CRITICAL'
+          ignore-unfixed: true
+          exit-code: '1'
