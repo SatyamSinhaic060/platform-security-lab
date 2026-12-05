@@ -1,0 +1,13 @@
+# Terraform state & local binaries
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.DS_Store

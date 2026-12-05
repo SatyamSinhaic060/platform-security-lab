@@ -1,0 +1,46 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EC2AndSecurityGroupLabAccess",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:Describe*",
+        "ec2:RunInstances",
+        "ec2:TerminateInstances",
+        "ec2:CreateSecurityGroup",
+        "ec2:DeleteSecurityGroup",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:CreateTags",
+        "ec2:ModifyInstanceMetadataOptions",
+        "ec2:ModifyInstanceAttribute"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadAndPassSSMInstanceProfile",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetInstanceProfile",
+        "iam:PassRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::<ACCOUNT_ID>:instance-profile/Terraform",
+        "arn:aws:iam::<ACCOUNT_ID>:role/Terraform"
+      ]
+    },
+    {
+      "Sid": "StartSSMSessionToLabEC2",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:StartSession"
+      ],
+      "Resource": [
+        "arn:aws:ec2:ap-southeast-2:<ACCOUNT_ID>:instance/*",
+        "arn:aws:ssm:ap-southeast-2::document/SSM-SessionManagerRunShell",
+        "arn:aws:ssm:ap-southeast-2:<ACCOUNT_ID>:document/SSM-SessionManagerRunShell"
+      ]
+    }
+  ]
+}
