@@ -121,3 +121,68 @@ Running `aws_compliance.benchmark.foundational_security_ec2` via Powerpipe again
 <img width="1907" height="832" alt="Screenshot 2026-12-04 150254" src="https://github.com/user-attachments/assets/df4faf0b-1150-4ff2-9c40-6c388af6af7a" />
 <img width="1917" height="971" alt="Screenshot 2026-12-05 104714" src="https://github.com/user-attachments/assets/33826f09-6a17-461c-beb4-7d38811b0506" />
 <img width="1910" height="898" alt="Screenshot 2026-12-05 104732" src="https://github.com/user-attachments/assets/a288990e-cd27-47c2-9c70-b0bd19e97d66" />
+
+## Security Validation & Fault-Injection Testing
+
+To verify that every layer of the **Shift-Left to Runtime** pipeline fails closed rather than silently passing misconfigurations, each control was validated using controlled fault injection. All test mutations were reverted immediately after verification.
+
+### Summary of Fault-Injection Results
+
+| Layer | Tool | Injected Fault / Test Case | Expected & Observed Outcome |
+| :--- | :--- | :--- | :--- |
+| **Pre-Commit & CI Secrets** | **Gitleaks** | Added a non-allowlisted synthetic AWS Access Key ID (`AKIA...`) to `app.py` | Blocked commit (`RuleID: aws-access-token`, exit code `1`) via `--no-git` working-tree scan |
+| **SAST & Secret Analysis** | **Semgrep** | Introduced hardcoded credentials and unsafe `subprocess(..., shell=True)` sinks in `app.py` | Blocked commit & CI (`1 blocking finding`, exit code `1`) via AST rule analysis |
+| **IaC Policy-as-Code** | **Checkov** | Downgraded EC2 `metadata_options` from `http_tokens = "required"` (IMDSv2) to `"optional"` | Failed check **`CKV_AWS_79`** (*Ensure IMDSv2 is enabled*, exit code `1`) before `terraform apply` |
+| **IaC Graph Integrity** | **Terraform** | Referenced an undeclared security group (`aws_security_group.broken_web_sg.id`) in `main.tf` | `terraform validate` failed fast (`Reference to undeclared resource`, exit code `1`) |
+| **IAM Least Privilege** | **AWS IAM** | Attempted unauthorized `ec2:AuthorizeSecurityGroupIngress` and `iam:PassRole` on an admin role | Blocked with `UnauthorizedOperation` / `implicitDeny`; `PassRole` allowed only for scoped EC2 role |
+| **Runtime Drift (CSPM)** | **Powerpipe** | Manually opened inbound **SSH (`TCP 22`)** from `0.0.0.0/0` on `hardened-web-ec2-sg` in AWS Console | Flagged **`EC2.19`** & **`EC2.18`** (`ALARM — HIGH`) while confirming **`EC2.8`** (IMDSv2) & **`EC2.3`** (EBS) `OK` |
+
+---
+
+### Evidence & Screenshots
+
+#### 1. Secret Detection (`Gitleaks`)
+* **Test:** Added a synthetic AWS key to `app.py` and executed `pre-commit` / `gitleaks detect --no-git --source .`. *(Note: AWS's `AKIAIOSFODNN7EXAMPLE` doc string is allowlisted by default in Gitleaks, so a non-example `AKIA` key was used to verify true-positive blocking.)*
+* **Result:** Blocked before entering Git history (`RuleID: aws-access-token`, exit code `1`).
+
+![Gitleaks Secret Detection Blocking Commit](docs/evidence/01-gitleaks-secret-block.png)
+
+---
+
+#### 2. Static Application Security Testing (`Semgrep`)
+* **Test:** Staged insecure Python patterns and hardcoded secret patterns in `app.py`.
+* **Result:** Semgrep flagged the blocking vulnerability and exited non-zero (`1`), preventing commit and failing the GitHub Actions security gate.
+
+![Semgrep SAST Blocking Finding](docs/evidence/02-semgrep-sast-block.png)
+
+---
+
+#### 3. Infrastructure-as-Code Policy Enforcement (`Checkov`)
+* **Test:** Modified `main.tf` to allow IMDSv1 (`http_tokens = "optional"`).
+* **Result:** Checkov caught the SSRF credential-theft risk and failed **`CKV_AWS_79`**, stopping deployment prior to `terraform plan`/`apply`.
+
+![Checkov CKV_AWS_79 IMDSv2 Failure](docs/evidence/03-checkov-imdsv2-fail.png)
+
+---
+
+#### 4. Terraform Configuration & Dependency Validation (`terraform validate`)
+* **Test:** Injected a broken resource reference in `aws_instance.web`.
+* **Result:** `terraform validate` caught the invalid dependency graph in under one second without touching AWS credentials or remote state.
+
+![Terraform Validate Undeclared Resource Error](docs/evidence/04-terraform-validate-fail.png)
+
+---
+
+#### 5. Identity & Privilege Escalation Guardrails (`AWS IAM`)
+* **Test:** Verified that the deployment identity cannot modify security group ingress rules (`UnauthorizedOperation`) and simulated `iam:PassRole` against an unapproved administrative role.
+* **Result:** Denied unauthorized API calls and `PassRole` escalation (`implicitDeny`), permitting `PassRole` strictly for the scoped EC2 lab role ARN.
+
+![AWS IAM Least Privilege Enforcement](docs/evidence/05-aws-iam-least-privilege.png)
+
+---
+
+#### 6. Runtime Configuration Drift Detection (`Powerpipe` + `Steampipe`)
+* **Test:** Simulated out-of-band "Click-Ops" drift by manually adding an inbound `TCP 22` (`0.0.0.0/0`) rule to `hardened-web-ec2-sg` in `ap-southeast-2`, then ran `powerpipe benchmark run aws_compliance.benchmark.foundational_security_ec2`.
+* **Result:** Powerpipe immediately raised **`EC2.19`** (`ALARM`) for unrestricted high-risk port exposure while confirming **`EC2.8`** (IMDSv2) and **`EC2.3`** (EBS encryption) remained compliant (`OK`). Drift was remediated and lab resources destroyed via `terraform destroy` (`$0` ongoing cost).
+
+![Powerpipe EC2 Runtime Drift Audit](docs/evidence/06-powerpipe-runtime-drift.png)
