@@ -145,7 +145,9 @@ To verify that every layer of the **Shift-Left to Runtime** pipeline fails close
 * **Test:** Added a synthetic AWS key to `app.py` and executed `pre-commit` / `gitleaks detect --no-git --source .`. *(Note: AWS's `AKIAIOSFODNN7EXAMPLE` doc string is allowlisted by default in Gitleaks, so a non-example `AKIA` key was used to verify true-positive blocking.)*
 * **Result:** Blocked before entering Git history (`RuleID: aws-access-token`, exit code `1`).
 
-![Gitleaks Secret Detection Blocking Commit](docs/evidence/01-gitleaks-secret-block.png)
+<img width="1916" height="956" alt="Screenshot 2026-12-07 155159" src="https://github.com/user-attachments/assets/431ef404-f7f2-43e8-b302-ddba913af00b" />
+<img width="1907" height="817" alt="Screenshot 2026-12-07 155656" src="https://github.com/user-attachments/assets/8605225c-52a7-45c5-b3cb-43df243e8f39" />
+
 
 ---
 
