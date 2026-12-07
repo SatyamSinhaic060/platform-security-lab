@@ -3,10 +3,9 @@ repos:
     hooks:
       - id: gitleaks
         name: Detect hardcoded secrets (local)
-        entry: gitleaks protect --staged --verbose
+        entry: gitleaks detect --no-git --source . --verbose
         language: system
         pass_filenames: false
-
       - id: semgrep
         name: Semgrep SAST & IaC (local)
         entry: semgrep scan --config p/terraform --config p/secrets --error
