@@ -155,7 +155,8 @@ To verify that every layer of the **Shift-Left to Runtime** pipeline fails close
 * **Test:** Staged insecure Python patterns and hardcoded secret patterns in `app.py`.
 * **Result:** Semgrep flagged the blocking vulnerability and exited non-zero (`1`), preventing commit and failing the GitHub Actions security gate.
 
-![Semgrep SAST Blocking Finding](docs/evidence/02-semgrep-sast-block.png)
+<img width="1911" height="966" alt="Screenshot 2026-12-07 155931" src="https://github.com/user-attachments/assets/18c80821-d9b4-493f-8adc-0708ffff8cc4" />
+
 
 ---
 
@@ -163,7 +164,8 @@ To verify that every layer of the **Shift-Left to Runtime** pipeline fails close
 * **Test:** Modified `main.tf` to allow IMDSv1 (`http_tokens = "optional"`).
 * **Result:** Checkov caught the SSRF credential-theft risk and failed **`CKV_AWS_79`**, stopping deployment prior to `terraform plan`/`apply`.
 
-![Checkov CKV_AWS_79 IMDSv2 Failure](docs/evidence/03-checkov-imdsv2-fail.png)
+<img width="1912" height="952" alt="Screenshot 2026-12-07 160257" src="https://github.com/user-attachments/assets/b51de1f3-3bc6-4526-8e68-f9059c29b71d" />
+
 
 ---
 
@@ -171,7 +173,8 @@ To verify that every layer of the **Shift-Left to Runtime** pipeline fails close
 * **Test:** Injected a broken resource reference in `aws_instance.web`.
 * **Result:** `terraform validate` caught the invalid dependency graph in under one second without touching AWS credentials or remote state.
 
-![Terraform Validate Undeclared Resource Error](docs/evidence/04-terraform-validate-fail.png)
+<img width="1781" height="450" alt="Screenshot 2026-12-07 160545" src="https://github.com/user-attachments/assets/bc391dd0-8edf-4f32-93cd-aafe1c0d46cd" />
+
 
 ---
 
@@ -179,7 +182,8 @@ To verify that every layer of the **Shift-Left to Runtime** pipeline fails close
 * **Test:** Verified that the deployment identity cannot modify security group ingress rules (`UnauthorizedOperation`) and simulated `iam:PassRole` against an unapproved administrative role.
 * **Result:** Denied unauthorized API calls and `PassRole` escalation (`implicitDeny`), permitting `PassRole` strictly for the scoped EC2 lab role ARN.
 
-![AWS IAM Least Privilege Enforcement](docs/evidence/05-aws-iam-least-privilege.png)
+<img width="1912" height="116" alt="Screenshot 2026-12-07 160911" src="https://github.com/user-attachments/assets/69e7f5c7-4034-4fcf-94c7-ad3375a1bdad" />
+
 
 ---
 
@@ -187,4 +191,5 @@ To verify that every layer of the **Shift-Left to Runtime** pipeline fails close
 * **Test:** Simulated out-of-band "Click-Ops" drift by manually adding an inbound `TCP 22` (`0.0.0.0/0`) rule to `hardened-web-ec2-sg` in `ap-southeast-2`, then ran `powerpipe benchmark run aws_compliance.benchmark.foundational_security_ec2`.
 * **Result:** Powerpipe immediately raised **`EC2.19`** (`ALARM`) for unrestricted high-risk port exposure while confirming **`EC2.8`** (IMDSv2) and **`EC2.3`** (EBS encryption) remained compliant (`OK`). Drift was remediated and lab resources destroyed via `terraform destroy` (`$0` ongoing cost).
 
-![Powerpipe EC2 Runtime Drift Audit](docs/evidence/06-powerpipe-runtime-drift.png)
+<img width="1911" height="982" alt="Screenshot 2026-12-07 162012" src="https://github.com/user-attachments/assets/e6f22f1b-f2f2-4d74-9e16-787ea0ff8ec7" />
+<img width="1912" height="972" alt="Screenshot 2026-12-07 162028" src="https://github.com/user-attachments/assets/7afd5980-6135-4825-bded-b58fcbffe212" />
