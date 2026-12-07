@@ -112,3 +112,12 @@ Running `aws_compliance.benchmark.foundational_security_ec2` via Powerpipe again
 * **Zero-SSH via SSM Session Manager vs. Bastion Hosts:** Eliminated inbound port `22`, public SSH key pairs, and bastion host overhead by attaching an IAM instance profile (`AmazonSSMManagedInstanceCore`) and allowing only outbound HTTPS (`443`) to SSM endpoints.
 * **Least-Privilege Provisioning Identity:** Separated the Terraform deployment user permissions from the EC2 runtime role, scoping `iam:PassRole` and `ssm:StartSession` strictly to explicit resource ARNs rather than wildcard (`*`) permissions.
 * **Lab Cost vs. Network Isolation (`EC2.9` vs. `EC2.57`):** Live Powerpipe auditing flagged the default VPC subnet's auto-assigned public IP (`EC2.9`). Removing the public IP completely requires provisioning private VPC Interface Endpoints for SSM (`EC2.57`), which incur hourly charges—documented here as an explicit cost-vs-isolation trade-off for a zero-cost lab environment.
+
+<img width="1908" height="908" alt="Screenshot 2026-12-04 114102" src="https://github.com/user-attachments/assets/8fb7197d-bb02-4ba0-b346-8a93d8c9e888" />
+<img width="1910" height="926" alt="Screenshot 2026-12-04 114319" src="https://github.com/user-attachments/assets/99e87f85-2e67-4a4b-832e-0a86f1dee6e4" />
+<img width="1907" height="791" alt="Screenshot 2026-12-04 121010" src="https://github.com/user-attachments/assets/838baafd-f739-4549-bdb6-4641b8e95cb9" />
+<img width="1917" height="966" alt="Screenshot 2026-12-04 140820" src="https://github.com/user-attachments/assets/14d0ff23-9c6c-4cc8-a54a-3806d649bf4a" />
+<img width="1906" height="887" alt="Screenshot 2026-12-04 141252" src="https://github.com/user-attachments/assets/bbbea1ab-3a04-4d77-89e0-764e6ee8bd18" />
+<img width="1907" height="832" alt="Screenshot 2026-12-04 150254" src="https://github.com/user-attachments/assets/df4faf0b-1150-4ff2-9c40-6c388af6af7a" />
+<img width="1917" height="971" alt="Screenshot 2026-12-05 104714" src="https://github.com/user-attachments/assets/33826f09-6a17-461c-beb4-7d38811b0506" />
+<img width="1910" height="898" alt="Screenshot 2026-12-05 104732" src="https://github.com/user-attachments/assets/a288990e-cd27-47c2-9c70-b0bd19e97d66" />
